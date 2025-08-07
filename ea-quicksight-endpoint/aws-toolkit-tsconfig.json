@@ -1,0 +1,12 @@
+{
+  "compilerOptions" : {
+    "target" : "es6",
+    "module" : "commonjs",
+    "sourceMap" : true,
+    "outDir" : "/Users/yaniv.me/GitHub/cheq-ea-lambda/ea-quicksight-endpoint/aws-toolkit-ts-output",
+    "rootDir" : ".",
+    "sourceRoot" : "/Users/yaniv.me/GitHub/cheq-ea-lambda/ea-quicksight-endpoint",
+    "typeRoots" : [ "/Users/yaniv.me/GitHub/cheq-ea-lambda/ea-quicksight-endpoint/node_modules/@types" ],
+    "types" : [ "node" ]
+  }
+}

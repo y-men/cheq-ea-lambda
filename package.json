@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "@aws-sdk/client-lambda": "^3.665.0",
+    "@aws-sdk/client-quicksight": "^3.667.0",
+    "aws-sdk": "^2.1691.0",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/aws-sdk": "^2.7.0",
+    "@types/node": "^22.7.4"
+  }
+}

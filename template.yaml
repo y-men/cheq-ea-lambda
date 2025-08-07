@@ -1,0 +1,94 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  cheq-ea-lambda
+
+Globals:
+  Function:
+    Timeout: 3
+    LoggingConfig:
+      LogFormat: Text
+  Api:
+    Cors:
+      AllowMethods: "'GET,POST,OPTIONS'"
+      AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+      AllowOrigin: "'*'"
+
+Resources:
+  QuickSightFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ea-quicksight-endpoint/
+      Handler: app.lambdaHandler
+      Runtime: nodejs20.x
+      Architectures:
+        - x86_64
+      Environment:
+        Variables:
+          AWS_ACCOUNT_ID: !Ref AWS::AccountId
+          QUICKSIGHT_DASHBOARD_ID: !Ref QuickSightDashboardId
+          QUICKSIGHT_USER_ARN: !Sub 'arn:aws:quicksight:${AWS::Region}:${AWS::AccountId}:user/default/Administrator/${QuickSightUsername}'
+          ALLOWED_DOMAINS: !Ref AllowedDomains
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - 'quicksight:GetDashboardEmbedUrl'
+                - 'quicksight:ListDashboards'
+                - 'quicksight:DescribeDashboardPermissions'
+                - 'quicksight:GenerateEmbedUrlForRegisteredUser'
+                - 'quicksight:GetDashboard'
+              Resource:
+                - !Sub 'arn:aws:quicksight:${AWS::Region}:${AWS::AccountId}:dashboard/${QuickSightDashboardId}'
+                - !Sub 'arn:aws:quicksight:${AWS::Region}:${AWS::AccountId}:user/default/Administrator/${QuickSightUsername}'
+
+      Events:
+        EmbedUrl:
+          Type: Api
+          Properties:
+            Path: /embedurl
+            Method: get
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2020
+        Sourcemap: true
+        EntryPoints:
+          - app.ts
+        External:
+          - "@aws-sdk/client-quicksight"  # Mark as external to avoid bundling
+
+
+  LambdaInvokePermissionForCrossAccount:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt QuickSightFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: "387160913825"
+      SourceAccount: 387160913825
+
+Outputs:
+  QuickSightApi:
+    Description: API Gateway endpoint URL for Prod stage for QuickSight Embed function
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/embedurl/"
+  QuickSightFunction:
+    Description: QuickSight Embed Lambda Function ARN
+    Value: !GetAtt QuickSightFunction.Arn
+  QuickSightFunctionIamRole:
+    Description: Implicit IAM Role created for QuickSight Embed function
+    Value: !GetAtt QuickSightFunctionRole.Arn
+
+Parameters:
+  QuickSightDashboardId:
+    Type: String
+    Default: 'fa336ca6-9237-4592-8e05-3767b623837d'
+    Description: ID of the QuickSight dashboard to embed
+  QuickSightUsername:
+    Type: String
+    Default: 'yaniv.me@cheq.ai'
+    Description: QuickSight username (email)
+  AllowedDomains:
+    Type: String
+    Default: 'http://localhost:5173'
+    Description: Comma-separated list of allowed domains for embedding
